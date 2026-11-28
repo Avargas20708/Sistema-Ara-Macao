@@ -56,6 +56,40 @@ app.MapPost("/api/variants", (VariantInput input, AppStore db) =>
     db.Variants.Add(variant); db.Save();
     return Results.Created($"/api/variants/{variant.Id}", variant);
 });
+app.MapPut("/api/variants/{id:guid}", (Guid id, VariantInput input, HttpRequest request, AppStore db) =>
+{
+    var actor = Actor(request);
+    var index = db.Variants.FindIndex(x => x.Id == id);
+    if (index < 0) return Results.NotFound(new { error = "Variante inexistente" });
+    if (string.IsNullOrWhiteSpace(input.Code) || string.IsNullOrWhiteSpace(input.Description) ||
+        string.IsNullOrWhiteSpace(input.Size) || string.IsNullOrWhiteSpace(input.Color))
+        return Results.BadRequest(new { error = "Código, descripción, talla y color son obligatorios" });
+    if (input.Stock < 0 || input.Threshold < 0) return Results.BadRequest(new { error = "El stock y el umbral no pueden ser negativos" });
+    if (db.Variants.Any(x => x.Id != id && x.Code.Equals(input.Code.Trim(), StringComparison.OrdinalIgnoreCase)))
+        return Results.Conflict(new { error = "Ya existe una variante con ese código" });
+    var previous = db.Variants[index];
+    var updated = new Variant(id, input.Code.Trim(), input.Description.Trim(), input.Size.Trim(), input.Color.Trim(), input.Stock, input.Threshold, input.ProductId);
+    db.Variants[index] = updated;
+    if (previous.Stock != updated.Stock)
+    {
+        var delta = updated.Stock - previous.Stock;
+        db.Movements.Add(new Movement(Guid.NewGuid(), id, null, "AJUSTE", delta, "Modificación de inventario", actor, DateTimeOffset.UtcNow));
+    }
+    db.Audit("variante", id.ToString(), "EDICION", "Datos y stock actualizados", actor); db.Save();
+    return Results.Ok(updated);
+});
+app.MapDelete("/api/variants/{id:guid}", (Guid id, HttpRequest request, AppStore db) =>
+{
+    var actor = Actor(request);
+    var variant = db.Variants.FirstOrDefault(x => x.Id == id);
+    if (variant is null) return Results.NotFound(new { error = "Variante inexistente" });
+    if (db.Orders.Any(o => o.Lines.Any(line => line.VariantId == id)))
+        return Results.BadRequest(new { error = "No se puede eliminar una variante relacionada con pedidos" });
+    db.Variants.Remove(variant);
+    db.Audit("variante", id.ToString(), "ELIMINACION", $"Variante {variant.Code} eliminada", actor);
+    db.Save();
+    return Results.NoContent();
+});
 
 app.MapPost("/api/variants/{id:guid}/movements", (Guid id, MovementInput input, HttpRequest request, AppStore db) =>
 {
@@ -97,6 +131,71 @@ app.MapPost("/api/orders", (OrderInput input, HttpRequest request, AppStore db) 
     }
     db.Orders.Add(order); db.Events.Add(new OrderEvent(Guid.NewGuid(), order.Id, "ESTADO", null, "Registrado", actor, DateTimeOffset.UtcNow)); db.Save();
     return Results.Created($"/api/orders/{order.Id}", db.OrderView(order));
+});
+
+app.MapPut("/api/orders/{id:guid}", (Guid id, OrderInput input, HttpRequest request, AppStore db) =>
+{
+    var actor = Actor(request);
+    var index = db.Orders.FindIndex(x => x.Id == id);
+    if (index < 0) return Results.NotFound(new { error = "Pedido inexistente" });
+    var current = db.Orders[index];
+    if (current.Status is "Entregado" or "Cancelado") return Results.BadRequest(new { error = "El pedido ya está cerrado" });
+    if (!db.Clients.Any(x => x.Id == input.ClientId)) return Results.BadRequest(new { error = "Cliente inexistente" });
+    if (input.Lines is null || input.Lines.Count == 0 || input.Lines.Any(x => x.Quantity <= 0))
+        return Results.BadRequest(new { error = "El pedido debe tener líneas con cantidad positiva" });
+    var grouped = input.Lines.GroupBy(x => x.VariantId).Select(g => new OrderLine(g.Key, g.Sum(x => x.Quantity))).ToList();
+    if (grouped.Any(x => !db.Variants.Any(v => v.Id == x.VariantId))) return Results.BadRequest(new { error = "Una variante del pedido no existe" });
+
+    foreach (var line in current.Lines) db.Variants.First(v => v.Id == line.VariantId).Stock += line.Quantity;
+    foreach (var line in grouped)
+    {
+        var variant = db.Variants.First(v => v.Id == line.VariantId);
+        if (variant.Stock < line.Quantity)
+        {
+            foreach (var oldLine in current.Lines) db.Variants.First(v => v.Id == oldLine.VariantId).Stock -= oldLine.Quantity;
+            return Results.BadRequest(new { error = $"Stock insuficiente para {variant.Code}. Disponible: {variant.Stock}" });
+        }
+    }
+    foreach (var line in grouped)
+    {
+        var variant = db.Variants.First(v => v.Id == line.VariantId);
+        variant.Stock -= line.Quantity;
+        db.Movements.Add(new Movement(Guid.NewGuid(), variant.Id, id, "AJUSTE_PEDIDO", -line.Quantity, "Reserva por modificación de pedido", actor, DateTimeOffset.UtcNow));
+    }
+    var updated = current with { ClientId = input.ClientId, Lines = grouped };
+    db.Orders[index] = updated;
+    db.Events.Add(new OrderEvent(Guid.NewGuid(), id, "EDICION", current.ClientId.ToString(), input.ClientId.ToString(), actor, DateTimeOffset.UtcNow));
+    db.Audit("pedido", id.ToString(), "EDICION", "Cliente y líneas actualizados", actor); db.Save();
+    return Results.Ok(db.OrderView(updated));
+});
+
+app.MapDelete("/api/orders/{id:guid}", (Guid id, HttpRequest request, AppStore db) =>
+{
+    var actor = Actor(request);
+    var index = db.Orders.FindIndex(x => x.Id == id);
+    if (index < 0) return Results.NotFound(new { error = "Pedido inexistente" });
+    var order = db.Orders[index];
+    if (order.Status == "Entregado") return Results.BadRequest(new { error = "No se puede eliminar un pedido entregado" });
+    if (order.Status == "Cancelado")
+    {
+        db.Orders.RemoveAt(index);
+        db.Events.RemoveAll(x => x.OrderId == id);
+        db.Movements.RemoveAll(x => x.OrderId == id);
+        db.Audit("pedido", id.ToString(), "ELIMINACION", "Pedido cancelado eliminado definitivamente", actor);
+        db.Save();
+        return Results.NoContent();
+    }
+    foreach (var line in order.Lines)
+    {
+        var variant = db.Variants.First(v => v.Id == line.VariantId);
+        variant.Stock += line.Quantity;
+        db.Movements.Add(new Movement(Guid.NewGuid(), variant.Id, id, "DEVOLUCION", line.Quantity, "Eliminación de pedido", actor, DateTimeOffset.UtcNow));
+    }
+    var cancelled = order with { Status = "Cancelado" };
+    db.Orders[index] = cancelled;
+    db.Events.Add(new OrderEvent(Guid.NewGuid(), id, "ESTADO", order.Status, "Cancelado", actor, DateTimeOffset.UtcNow));
+    db.Audit("pedido", id.ToString(), "ELIMINACION", "Pedido cancelado y stock devuelto", actor); db.Save();
+    return Results.NoContent();
 });
 
 app.MapPost("/api/orders/{id:guid}/status", (Guid id, StatusInput input, HttpRequest request, AppStore db) =>
@@ -178,7 +277,18 @@ public sealed class AppStore
     {
         if (File.Exists(file)) try { var saved = JsonSerializer.Deserialize<AppStoreData>(File.ReadAllText(file), options); if (saved is not null) { Clients = saved.Clients; Variants = saved.Variants; Orders = saved.Orders; Movements = saved.Movements; Events = saved.Events; Audits = saved.Audits; } } catch { }
         Users = [new("ADM", "Administrador")];
-        if (Clients.Count == 0) { Clients.Add(new Client(Guid.NewGuid(), "Cliente demo", "", "demo@example.test")); Variants.Add(new Variant(Guid.NewGuid(), "CAM-AZ-M", "Camisa", "M", "Azul", 8, 3, null)); Save(); }
+        var demoIds = Clients.Where(x => x.Name.Equals("Cliente demo", StringComparison.OrdinalIgnoreCase)).Select(x => x.Id).ToHashSet();
+        if (demoIds.Count > 0)
+        {
+            var demoOrderIds = Orders.Where(x => demoIds.Contains(x.ClientId)).Select(x => x.Id).ToHashSet();
+            Clients.RemoveAll(x => demoIds.Contains(x.Id));
+            Orders.RemoveAll(x => demoOrderIds.Contains(x.Id));
+            Movements.RemoveAll(x => x.OrderId.HasValue && demoOrderIds.Contains(x.OrderId.Value));
+            Events.RemoveAll(x => demoOrderIds.Contains(x.OrderId));
+            Audits.RemoveAll(x => x.Entity == "pedido" && demoOrderIds.Any(id => id.ToString() == x.Key));
+            Save();
+        }
+        if (Variants.Count == 0) { Variants.Add(new Variant(Guid.NewGuid(), "CAM-AZ-M", "Camisa", "M", "Azul", 8, 3, null)); Save(); }
     }
     public void Save() { lock (sync) File.WriteAllText(file, JsonSerializer.Serialize(new AppStoreData(Clients, Variants, Orders, Movements, Events, Audits), options)); }
     public void Audit(string entity, string key, string operation, string changes, string actor) => Audits.Add(new Audit(Guid.NewGuid(), entity, key, operation, changes, actor, DateTimeOffset.UtcNow));
