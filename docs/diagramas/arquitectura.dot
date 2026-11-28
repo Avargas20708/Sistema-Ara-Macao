@@ -1,0 +1,23 @@
+digraph G {graph [rankdir=TB,bgcolor="white",pad="0.22",nodesep="0.38",ranksep="0.55"];node [fontname="DejaVu Sans",fontsize=11,shape=box,style="rounded,filled",fillcolor="#edf5f3",color="#246b62",margin="0.13"];edge [fontname="DejaVu Sans",fontsize=9,color="#45566b"];
+actor[label="Representación / Tesorería / Administración
+Navegador PC o móvil"];
+subgraph cluster_host {label="Monolito modular  ·  APP-01";color="#8ba9a3";
+web[label="Presentación
+MVC · Razor · validación de formularios"];
+app[label="Aplicación
+Casos de uso · autorización de recursos
+Coordinación transaccional"];
+domain[label="Dominio
+Pedido · DetallePedido · VariantePrenda
+Estados e invariantes"];
+infra[label="Infraestructura
+EF Core / Npgsql · Identity
+Auditoría · repositorios"];}
+db[label="DB-01 PostgreSQL 18
+Esquemas app / public (Identity)"];
+backup[label="BKP-01
+Copia cifrada separada"];
+actor->web[label="HTTPS 443"];web->app[label="comandos / DTO"];
+app->domain[label="reglas"];app->infra[label="puertos inyectados"];
+infra->db[label="SQL parametrizado / TLS"];db->backup[label="pg_dump diario"];
+}

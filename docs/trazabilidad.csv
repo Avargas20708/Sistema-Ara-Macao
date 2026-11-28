@@ -1,0 +1,16 @@
+RF,HU,Nombre,Modulo,Componente,Datos,Pantalla,Pruebas
+RF-001,HU-001,Cuentas y roles,Acceso,AccesoService,AspNetUsers / AspNetRoles,P01,CP-001-01 a CP-001-03
+RF-002,HU-002,Inicio y cierre de sesión,Acceso,Identity,AspNetUsers,P01,CP-002-01 a CP-002-03
+RF-003,HU-003,Registrar y buscar clientes,Clientes,ClientesService,cliente,P02,CP-003-01 a CP-003-03
+RF-004,HU-004,Registrar variantes,Inventario,CatalogoService,variante,P03,CP-004-01 a CP-004-03
+RF-005,HU-005,Registrar pedido,Pedidos,PedidosService,pedido / detalle_pedido,P04,CP-005-01 a CP-005-03
+RF-006,HU-006,Consultar disponibilidad,Pedidos,DisponibilidadService,variante,P04,CP-006-01 a CP-006-03
+RF-007,HU-007,Asignar responsable,Pedidos,AsignacionService,pedido / evento_pedido,P05,CP-007-01 a CP-007-03
+RF-008,HU-008,Cambiar estado,Seguimiento,SeguimientoService,pedido / evento_pedido,P05,CP-008-01 a CP-008-03
+RF-009,HU-009,Registrar movimientos,Inventario,InventarioService,variante / movimiento,P03,CP-009-01 a CP-009-03
+RF-010,HU-010,Movimientos y alertas,Inventario,InventarioQueries,variante / movimiento,P03,CP-010-01 a CP-010-03
+RF-011,HU-011,Entregar o cancelar,Seguimiento,EntregaService / CancelacionService,pedido / movimiento / auditoria,P05,CP-011-01 a CP-011-03
+RF-012,HU-012,Filtrar pedidos,Consultas,PedidosQueries,pedido,P05,CP-012-01 a CP-012-03
+RF-013,HU-013,Historial por cliente y variante,Historial,HistorialQueries,evento_pedido / movimiento,P02/P03,CP-013-01 a CP-013-03
+RF-014,HU-014,Reportes básicos,Reportes,ReportesQueries,variante / pedido,P06,CP-014-01 a CP-014-03
+RF-015,HU-015,Consultar cambios,Auditoría,AuditoriaQueries,auditoria,P06,CP-015-01 a CP-015-03

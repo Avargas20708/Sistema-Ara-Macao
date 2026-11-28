@@ -1,0 +1,13 @@
+digraph G {graph [rankdir=TB,bgcolor="white",pad="0.22",nodesep="0.38",ranksep="0.55"];node [fontname="DejaVu Sans",fontsize=11,shape=box,style="rounded,filled",fillcolor="#edf5f3",color="#246b62",margin="0.13"];edge [fontname="DejaVu Sans",fontsize=9,color="#45566b"];
+node[shape=record,style=filled];
+u[label="{AspNetUsers (Identity)|PK Id : text\lEmail\lPasswordHash\lLockoutEnd\lSecurityStamp\l}"];
+roles[label="{AspNetUserRoles|PK,FK UserId\lPK,FK RoleId\l}"];
+cl[label="{app.cliente|PK id : uuid\lnombre\lcontacto\l}"];
+p[label="{app.pedido|PK id : uuid\lFK cliente_id\lFK responsable_id\lestado\lfecha_registro\l}"];
+dt[label="{app.detalle_pedido|PK,FK pedido_id\lPK,FK variante_id\lcantidad positiva\l}"];
+v[label="{app.variante|PK id : uuid\lUK codigo\ltalla · color\lsaldo no negativo\lumbral nullable\l}"];
+m[label="{app.movimiento|PK id : uuid\lFK variante_id\lFK pedido_id nullable\ldelta · motivo\lFK autora_id · fecha\l}"];
+e[label="{app.evento_pedido|PK id : uuid\lFK pedido_id\ltipo · antes · despues\lFK autora_id · fecha\l}"];
+au[label="{app.auditoria|PK id : uuid\lentidad · clave\loperacion · cambios jsonb\lFK autora_id · fecha\l}"];
+cl->p[label="1 : N"];u->p[label="1 : N responsable"];p->dt[label="1 : N"];v->dt[label="1 : N"];v->m[label="1 : N"];p->m[label="0..1 : N"];p->e[label="1 : N"];u->roles[label="1 : N"];u->au[label="1 : N"];
+}

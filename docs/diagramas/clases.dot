@@ -1,0 +1,17 @@
+digraph G {graph [rankdir=TB,bgcolor="white",pad="0.22",nodesep="0.38",ranksep="0.55"];node [fontname="DejaVu Sans",fontsize=11,shape=box,style="rounded,filled",fillcolor="#edf5f3",color="#246b62",margin="0.13"];edge [fontname="DejaVu Sans",fontsize=9,color="#45566b"];
+node[shape=record,style=filled,fillcolor="#f2f7f6"];
+cliente[label="{Cliente|+ Id: Guid\l+ Nombre: string\l+ Contacto: string\l|+ ActualizarContacto(contacto): void\l}"];
+pedido[label="{Pedido|+ Id: Guid\l+ ClienteId: Guid\l+ ResponsableId: string\l+ Estado: EstadoPedido\l+ FechaRegistro: DateTimeOffset\l|+ CambiarEstado(destino,motivo): void\l+ Cancelar(motivo): void\l}"];
+detalle[label="{DetallePedido|+ PedidoId: Guid\l+ VarianteId: Guid\l+ Cantidad: int\l|+ ValidarCantidad(): void\l}"];
+variante[label="{VariantePrenda|+ Id: Guid\l+ Codigo: string\l+ Talla: string\l+ Color: string\l+ Saldo: int\l+ Umbral: int?\l|+ AplicarDelta(delta): void\l}"];
+mov[label="{MovimientoInventario|+ Id: Guid\l+ VarianteId: Guid\l+ PedidoId: Guid?\l+ Delta: int\l+ Motivo: string\l+ AutoraId: string\l+ Fecha: DateTimeOffset\l|+ Validar(): void\l}"];
+hist[label="{EventoPedido|+ Id: Guid\l+ PedidoId: Guid\l+ Tipo: string\l+ Antes: string?\l+ Despues: string\l+ Motivo: string?\l+ AutoraId: string\l+ Fecha: DateTimeOffset\l|+ Crear(): EventoPedido\l}"];
+svc[label="{EntregaService| - store: IEntregaStore\l|+ EntregarAsync(id,actor): Task\l}"];
+port[label="{«interface» IEntregaStore|+ EntregarAtomicoAsync(id,actor): Task\l}"];
+cliente->pedido[dir=both,arrowtail=none,arrowhead=none,taillabel="1",headlabel="0..*"];
+pedido->detalle[dir=both,arrowtail=diamond,arrowhead=none,taillabel="1",headlabel="1..*"];
+variante->detalle[dir=both,arrowtail=none,arrowhead=none,taillabel="1",headlabel="0..*"];
+variante->mov[dir=both,arrowtail=none,arrowhead=none,taillabel="1",headlabel="0..*"];
+pedido->hist[dir=both,arrowtail=diamond,arrowhead=none,taillabel="1",headlabel="0..*"];
+svc->port[style=dashed,label="depende"];svc->pedido[style=dashed,label="coordina"];
+}

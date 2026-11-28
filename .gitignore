@@ -1,0 +1,9 @@
+**/bin/
+**/obj/
+.vs/
+**/data.json
+.env
+*.user
+appsettings.Production.json
+backups/
+evidencia_privada/

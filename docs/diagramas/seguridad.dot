@@ -1,0 +1,20 @@
+digraph G {graph [rankdir=TB,bgcolor="white",pad="0.22",nodesep="0.38",ranksep="0.55"];node [fontname="DejaVu Sans",fontsize=11,shape=box,style="rounded,filled",fillcolor="#edf5f3",color="#246b62",margin="0.13"];edge [fontname="DejaVu Sans",fontsize=9,color="#45566b"];
+u[label="Navegador
+Cookie Secure · HttpOnly · SameSite=Lax"];
+tls[label="HTTPS / Nginx
+Certificado · firewall · HSTS"];
+auth[label="Identity
+Hash de contraseña · bloqueo
+SecurityStamp al desactivar"];
+roles[label="Políticas por rol
++ acceso a pedido por responsable"];
+svc[label="Caso de uso
+Valida estado y cantidades"];
+db[label="Base privada
+Rol de aplicación sin DDL
+Auditoría append-only"];
+audit[label="Logs operativos sin contraseñas
+Retención y revisión"];
+u->tls;tls->auth;auth->roles[label="401 / desafío si no hay sesión"];roles->svc[label="403 si no autorizado"];svc->db[label="transacción"];
+svc->audit[label="correlación de errores"];u->svc[style=dashed,label="POST con token antifalsificación"];
+}

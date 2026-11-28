@@ -1,0 +1,25 @@
+digraph G {graph [rankdir=TB,bgcolor="white",pad="0.22",nodesep="0.38",ranksep="0.55"];node [fontname="DejaVu Sans",fontsize=11,shape=box,style="rounded,filled",fillcolor="#edf5f3",color="#246b62",margin="0.13"];edge [fontname="DejaVu Sans",fontsize=9,color="#45566b"];
+client[label="«device» CLI-01
+PC / móvil de Ara Macao
+Navegador · sin BD local"];
+subgraph cluster_net {label="Entorno de producción propuesto · red privada";color="#72978d";
+proxy[label="«executionEnvironment» EDGE-01
+Nginx / TLS 443"];
+app[label="«executionEnvironment» APP-01
+Ubuntu 24.04 LTS · .NET 10
+MVC publicado · puerto local 5000"];
+db[label="«executionEnvironment» DB-01
+PostgreSQL 18 · puerto interno 5432"];
+proxy->app[label="HTTP loopback"];app->db[label="Npgsql · rol limitado"];}
+bk[label="«node» BKP-01
+Cuenta/ubicación separada
+Cifrado · 30 copias"];
+test[label="«node» TST-01
+VM aislada · base sintética
+2 vCPU / 4 GB / 40 GB"];
+repo[label="«external» GitHub
+Código · issues · PR · CI"];
+client->proxy[label="HTTPS 443"];db->bk[label="pg_dump / transferencia cifrada"];
+repo->test[style=dashed,label="despliegue manual aprobado"];
+test->app[style=dashed,label="promover versión; no datos"];
+}

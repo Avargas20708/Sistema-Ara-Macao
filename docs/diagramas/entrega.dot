@@ -1,0 +1,16 @@
+digraph G {graph [rankdir=TB,bgcolor="white",pad="0.22",nodesep="0.38",ranksep="0.55"];node [fontname="DejaVu Sans",fontsize=11,shape=box,style="rounded,filled",fillcolor="#edf5f3",color="#246b62",margin="0.13"];edge [fontname="DejaVu Sans",fontsize=9,color="#45566b"];
+start[label="RF-011 · confirmar entrega
+POST /pedidos/id/entrega"];
+auth[label="Autorizar responsable + antiforgery
+Cargar pedido y bloquear su fila"];
+locked[label="Bloquear variantes en orden por ID
+Comprobar estado Listo y saldo de todas"];
+apply[label="Descontar · insertar salidas
+Marcar Entregado · eventos · auditoría"];
+commit[label="COMMIT · respuesta 200
+Segunda entrega: conflicto sin duplicar"];
+fail[label="ROLLBACK
+403 permiso / 409 estado o saldo"];
+start->auth;auth->locked[label="válido"];locked->apply[label="todo válido"];apply->commit;
+auth->fail[label="no autorizado"];locked->fail[label="inválido"];apply->fail[label="error"];
+}

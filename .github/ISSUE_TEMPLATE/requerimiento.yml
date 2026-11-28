@@ -1,0 +1,27 @@
+name: Requerimiento Ara Macao
+description: Trabajo trazable a AN01 y AN02
+title: "[HU-xxx] "
+body:
+  - type: input
+    id: rf
+    attributes:
+      label: Identificador RF y HU
+      placeholder: RF-011 / HU-011
+    validations:
+      required: true
+  - type: textarea
+    id: criterios
+    attributes:
+      label: Criterios y pruebas CP
+      description: Incluir Dado, Cuando y Entonces
+    validations:
+      required: true
+  - type: textarea
+    id: tareas
+    attributes:
+      label: Tareas técnicas y evidencia de cierre
+      value: |
+        - [ ] Revisar contratos
+        - [ ] Implementar
+        - [ ] Probar permisos e integridad
+        - [ ] Adjuntar evidencia y vincular PR

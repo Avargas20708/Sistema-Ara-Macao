@@ -1,0 +1,17 @@
+digraph G {graph [rankdir=TB,bgcolor="white",pad="0.22",nodesep="0.38",ranksep="0.55"];node [fontname="DejaVu Sans",fontsize=11,shape=box,style="rounded,filled",fillcolor="#edf5f3",color="#246b62",margin="0.13"];edge [fontname="DejaVu Sans",fontsize=9,color="#45566b"];
+node[shape=folder];
+w[label="AraMacao.Web
+Controllers / Views / ViewModels"];
+a[label="AraMacao.Application
+UseCases / DTOs / Ports"];
+d[label="AraMacao.Domain
+Entities / Enums / Rules"];
+i[label="AraMacao.Infrastructure
+Persistence / Identity / Audit"];
+t[label="tests
+Contracts / Integration (previsto)"];
+w->a[style=dashed,label="usa"];a->d[style=dashed,label="usa"];
+i->a[style=dashed,label="implementa puertos"];i->d[style=dashed,label="persiste"];
+w->i[style=dashed,label="solo composición DI"];
+t->d[style=dashed];t->a[style=dashed];t->i[style=dashed];
+}
